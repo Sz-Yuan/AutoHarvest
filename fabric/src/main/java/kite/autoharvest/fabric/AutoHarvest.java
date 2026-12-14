@@ -1,9 +1,9 @@
 package kite.autoharvest.fabric;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import kite.autoharvest.AutoHarvestClient;
 import kite.autoharvest.command.ModeCommand;
 import kite.autoharvest.config.AutoHarvestConfig;
+import kite.autoharvest.config.ModeEnum;
 import kite.autoharvest.manager.ModeManager;
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
@@ -40,14 +40,16 @@ public class AutoHarvest implements ClientModInitializer {
 
     private void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> {
+            var modeNode = ClientCommands.literal("mode");
+            for (ModeEnum mode : ModeEnum.values()) {
+                modeNode.then(ClientCommands.literal(mode.name())
+                        .executes(context -> ModeCommand.executeSetMode(mode)));
+            }
             dispatcher.register(
                     ClientCommands.literal("autoharvest")
                             .then(ClientCommands.literal("toggle")
-                                    .executes(ModeCommand::executeToggle))
-                            .then(ClientCommands.literal("mode")
-                                    .then(ClientCommands.argument("mode", StringArgumentType.word())
-                                            .suggests((context, builder) -> ModeCommand.suggestModes(builder))
-                                            .executes(ModeCommand::executeSetMode)))
+                                    .executes(context -> ModeCommand.executeToggle()))
+                            .then(modeNode)
             );
         });
     }

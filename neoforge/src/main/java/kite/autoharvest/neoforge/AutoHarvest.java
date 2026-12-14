@@ -1,11 +1,10 @@
 package kite.autoharvest.neoforge;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import kite.autoharvest.AutoHarvestClient;
 import kite.autoharvest.command.ModeCommand;
 import kite.autoharvest.config.AutoHarvestConfig;
+import kite.autoharvest.config.ModeEnum;
 import kite.autoharvest.manager.ModeManager;
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
@@ -49,15 +48,16 @@ public class AutoHarvest {
 
     @SubscribeEvent
     private void registerClientCommands(RegisterClientCommandsEvent event) {
+        LiteralArgumentBuilder<CommandSourceStack> modeNode = LiteralArgumentBuilder.<CommandSourceStack>literal("mode");
+        for (ModeEnum mode : ModeEnum.values()) {
+            modeNode.then(LiteralArgumentBuilder.<CommandSourceStack>literal(mode.name())
+                    .executes(context -> ModeCommand.executeSetMode(mode)));
+        }
         event.getDispatcher().register(
                 LiteralArgumentBuilder.<CommandSourceStack>literal("autoharvest")
                         .then(LiteralArgumentBuilder.<CommandSourceStack>literal("toggle")
-                                .executes(ModeCommand::executeToggle))
-                        .then(LiteralArgumentBuilder.<CommandSourceStack>literal("mode")
-                                .then(RequiredArgumentBuilder.<CommandSourceStack, String>argument("mode",
-                                                StringArgumentType.word())
-                                        .suggests((context, builder) -> ModeCommand.suggestModes(builder))
-                                        .executes(ModeCommand::executeSetMode)))
+                                .executes(context -> ModeCommand.executeToggle()))
+                        .then(modeNode)
         );
     }
 
